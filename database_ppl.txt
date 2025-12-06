@@ -1,0 +1,86 @@
+CREATE TABLE users (
+    id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    -- Untuk keamanan, selalu gunakan fungsi hash seperti PASSWORD() atau, lebih baik, PHP password_hash()
+    password VARCHAR(255) NOT NULL, 
+    email VARCHAR(100) NULL,
+    is_admin BOOLEAN NOT NULL DEFAULT 0, -- 0: User biasa, 1: Admin
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tambahkan Admin Awal dan User Biasa
+-- ⚠️ CATATAN: 'admin123' di sini hanyalah contoh password plaintext.
+-- Di PHP, Anda harus selalu menggunakan password_hash() untuk menyimpan hash yang aman.
+INSERT INTO users (username, password, is_admin) VALUES 
+('admin_zoy', 'admin123', 1), -- Akun Admin
+('pengunjung', 'user123', 0); -- Akun User Biasa
+
+
+-- ====================================================================
+-- 3. TABEL PRODUK (PRODUCTS)
+-- Menggantikan data statis di koleksi.php dan eklusif.php
+-- ====================================================================
+CREATE TABLE products (
+    id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description_id TEXT NOT NULL, -- Deskripsi Bahasa Indonesia
+    description_en TEXT NOT NULL, -- Deskripsi Bahasa Inggris
+    price DECIMAL(10, 0) NOT NULL,
+    image_url VARCHAR(255) NOT NULL, -- Path gambar (misal: 'gambar/b1.png')
+    notes VARCHAR(100) NULL,      -- Aroma Utama (misal: Floral Aldehyde)
+    gender VARCHAR(50) NULL,      -- Gender (misal: Wanita, Pria, Unisex)
+    category VARCHAR(50) NOT NULL -- Kategori ('Koleksi' atau 'Eksklusif')
+);
+
+-- Tambahkan Data Produk Contoh (Berdasarkan Array Statis Anda)
+INSERT INTO products (name, description_id, description_en, price, image_url, notes, gender, category) VALUES 
+('N°5 EAU DE PARFUM', 'Esensi wewangian abadi.', 'Timeless, iconic fragrance.', 1500000, 'gambar/b1.png', 'Floral Aldehyde', 'Wanita', 'Koleksi'),
+('COCO MADEMOISELLE', 'Aroma ambery yang menawan.', 'A captivating, ambery scent.', 1350000, 'gambar/b2.png', 'Amber Woody', 'Wanita', 'Koleksi'),
+('BLEU DE CHANEL', 'Wewangian terbaik untuk pria modern.', 'The ultimate scent for a modern man.', 1400000, 'gambar/b3.png', 'Aromatic Woody', 'Pria', 'Koleksi'),
+('ACQUA DI PARMA COLONIA', 'Wewangian klasik Italia yang eksklusif.', 'Classic Italian exclusive fragrance.', 1800000, 'gambar/p2.png', 'Citrus Aromatic', 'Unisex', 'Eksklusif'); -- Contoh Eksklusif
+
+
+-- ====================================================================
+-- 4. TABEL KERANJANG (CART)
+-- Menyimpan item sementara sebelum checkout
+-- ====================================================================
+CREATE TABLE cart (
+    id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT(11) UNSIGNED NOT NULL, -- FK: Harus pengguna terdaftar untuk persistent cart
+    product_id INT(11) UNSIGNED NOT NULL, -- FK: Produk yang dibeli
+    quantity INT(11) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- FOREIGN KEY Constraints
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
+
+-- ====================================================================
+-- 5. TABEL PESANAN (ORDERS)
+-- Header pemesanan yang sudah final
+-- ====================================================================
+CREATE TABLE orders (
+    id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT(11) UNSIGNED NOT NULL, -- FK: Pengguna yang memesan
+    order_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    total_price DECIMAL(10, 0) NOT NULL,
+    status ENUM('Pending', 'Processing', 'Shipped', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Pending',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+
+-- ====================================================================
+-- 6. TABEL DETAIL PESANAN (ORDER_ITEMS)
+-- Detail isi dari setiap pesanan
+-- ====================================================================
+CREATE TABLE order_items (
+    id INT(11) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id INT(11) UNSIGNED NOT NULL, -- FK: Terhubung ke tabel orders
+    product_id INT(11) UNSIGNED NOT NULL, -- FK: Produk yang dipesan
+    quantity INT(11) NOT NULL,
+    price_at_order DECIMAL(10, 0) NOT NULL, -- Harga produk saat pemesanan terjadi
+    -- FOREIGN KEY Constraints
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+);
