@@ -7,8 +7,9 @@
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
-require_once 'db_connect.php'; 
-
+// 🛠️ PENYESUAIAN STRUKTUR: Mengarah ke folder config
+require_once 'config/db_connect.php'; 
+$pdo = get_pdo();
 // --- FUNGSI DETEKSI LOKALISASI SEDERHANA ---
 function detect_language() {
     return 'id'; 
@@ -30,7 +31,6 @@ $text = [
         'button_bought' => 'Ditambahkan!',
         'empty_msg' => 'Maaf, belum ada produk eksklusif yang tersedia saat ini.'
     ],
-    // ... Tambahkan 'en' jika diperlukan
 ];
 
 // --- LOGIKA PENGAMBILAN DATA DARI DB ---
@@ -38,11 +38,10 @@ try {
     $pdo = get_pdo();
 
     // Mengambil semua produk dengan kategori 'Eksklusif'
-    // PASTIKAN ada kolom 'category' di tabel products dengan nilai 'Eksklusif'
     $stmt = $pdo->prepare("SELECT id, name, description_{$lang} as description, price, image_url, notes, gender, category 
                            FROM products 
                            WHERE category = 'Eksklusif' 
-                           ORDER BY id DESC"); // Urutkan berdasarkan ID terbaru
+                           ORDER BY id DESC");
     $stmt->execute();
     $parfum_data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -185,7 +184,7 @@ try {
             opacity: 0.8;
         }
         
-        /* --- PRODUCT GRID (Sama dengan koleksi.php) --- */
+        /* --- PRODUCT GRID --- */
         .main-content {
             max-width: 1400px;
             margin: 0 auto;
@@ -369,10 +368,10 @@ try {
             </a>
 
             <?php if (isset($_SESSION['is_admin']) && $_SESSION['is_admin']): ?>
-                <a href="admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
+                <a href="admin/admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
                     <span style="font-size: 1.2em; color: var(--color-accent);">👑</span>
                 </a>
-                <a href="logout.php" aria-label="Logout" title="Logout">
+                <a href="includes/logout.php" aria-label="Logout" title="Logout">
                     <span style="font-size: 1.2em;">🚪</span>
                 </a>
             <?php else: ?>
@@ -432,7 +431,7 @@ try {
             }
             ?>
             
-            <form action="login_handler.php" method="POST">
+            <form action="includes/login_handler.php" method="POST">
                 <div class="form-group">
                     <label for="username">Username:</label>
                     <input type="text" id="username" name="username" required>
@@ -450,21 +449,17 @@ try {
 
     <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // ... (Kode FUNGSI TEMA yang ada sebelumnya) ...
         const body = document.body;
         const themeToggle = document.getElementById('theme-toggle');
         const iconMoon = document.querySelector('.icon-moon');
         const iconSun = document.querySelector('.icon-sun');
         
-        // Ganti ID modal login (jika ada) ke 'login-modal'
         const loginModal = document.getElementById('login-modal'); 
         const showLoginBtn = document.getElementById('show-login-modal');
         const closeModalBtn = document.getElementById('close-modal');
-
-        // PERBAIKAN PENTING: Menggunakan selector .add-to-cart (class tombol PHP)
         const cartButtons = document.querySelectorAll('.add-to-cart'); 
 
-        // --- FUNGSI TEMA & IKON --- (Tidak Berubah)
+        // --- FUNGSI TEMA & IKON ---
         function updateIcons(isLight) {
             if (isLight) { iconMoon.classList.add('hidden'); iconSun.classList.remove('hidden'); } 
             else { iconMoon.classList.remove('hidden'); iconSun.classList.add('hidden'); }
@@ -477,7 +472,6 @@ try {
             const isLight = body.classList.contains('light-theme');
             updateIcons(isLight);
             localStorage.setItem('theme', isLight ? 'light' : 'dark');
-            // Tambahkan logika perubahan warna banner jika diperlukan
         }
 
         const savedTheme = localStorage.getItem('theme');
@@ -491,7 +485,7 @@ try {
 
         themeToggle.addEventListener('click', toggleTheme);
         
-        // --- FUNGSI MODAL LOGIN --- (Diperbaiki agar sesuai ID)
+        // --- FUNGSI MODAL LOGIN ---
         if (showLoginBtn) {
             showLoginBtn.addEventListener('click', () => {
                 loginModal.classList.remove('hidden');
@@ -511,30 +505,27 @@ try {
                 }
             });
 
-            // Cek apakah ada pesan error dari PHP 
             const errorMessage = document.querySelector('.error-message');
             if (errorMessage) {
                 loginModal.classList.remove('hidden');
             }
         }
 
-        // --- FUNGSI KERANJANG (AJAX & UX Feedback) ---
+        // --- FUNGSI KERANJANG ---
         const textBuy = "<?= $text[$lang]['button_buy'] ?>"; 
         const textBought = "<?= $text[$lang]['button_bought'] ?>"; 
 
         cartButtons.forEach(button => {
             button.addEventListener('click', (e) => {
                 e.preventDefault(); 
-
                 const productId = button.getAttribute('data-product-id');
 
-                // 1. Lakukan AJAX Request ke add_to_cart.php
-                fetch('add_to_cart.php', {
+                // 🛠️ PENYESUAIAN STRUKTUR: Mengarah ke folder includes/
+                fetch('includes/add_to_cart.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                     },
-                    // Kirim Nama Produk (string) sebagai ID ke PHP
                     body: `product_id=${encodeURIComponent(productId)}`
                 })
                 .then(response => {
@@ -544,14 +535,12 @@ try {
                     return response.json();
                 })
                 .then(data => {
-                    // 2. Feedback visual instan (Hanya jika AJAX berhasil)
                     if (data.success) {
                         button.textContent = textBought;
                         button.style.backgroundColor = 'var(--color-accent)';
                         button.style.borderColor = 'var(--color-accent)';
                         button.style.color = 'var(--color-contrast-text)';
 
-                        // Kembalikan tombol ke kondisi awal setelah 1 detik
                         setTimeout(() => {
                             button.textContent = textBuy;
                             button.style.backgroundColor = 'transparent';

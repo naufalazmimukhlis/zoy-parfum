@@ -3,13 +3,18 @@
 // 1. KODE PHP: OTENTIKASI, PENGAMBILAN DATA & PENANGANAN PESAN
 // =================================================================================
 
-// MENGGABUNGKAN FILE KONEKSI DATABASE DAN MEMULAI SESSION
-require_once 'db_connect.php'; 
+// ⚠️ PENTING: Memulai Session (agar $_SESSION dapat digunakan)
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 
+// MENGGABUNGKAN FILE KONEKSI DATABASE - Sesuai Struktur: config/db_connect.php
+require_once '../config/db_connect.php'; 
+$pdo = get_pdo();
 // --- OTENTIKASI ADMIN ---
 if (!isset($_SESSION['is_admin']) || $_SESSION['is_admin'] !== true) {
-    // Jika bukan admin, redirect ke halaman utama
-    header("Location: index.php");
+    // Jika bukan admin, redirect ke halaman utama di root
+    header("Location: ../index.php");
     exit();
 }
 
@@ -31,7 +36,7 @@ $text = [
 
 // --- LOGIKA PENGAMBILAN DATA DARI DB & PENANGANAN PESAN ---
 $parfum_data = [];
-$status_message = ''; // Inisialisasi variabel status message
+$status_message = ''; 
 
 try {
     $pdo = get_pdo();
@@ -42,18 +47,16 @@ try {
     $parfum_data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $e) {
-    // Jika ada error saat koneksi/fetching data
     $status_message = "<div class=\"alert alert-error\">Error mengambil data produk: " . htmlspecialchars($e->getMessage()) . "</div>";
     $parfum_data = [];
 }
 
-// --- PENANGANAN PESAN STATUS DARI SESI (UNTUK CRUD: TAMBAH/EDIT/HAPUS) ---
+// --- PENANGANAN PESAN STATUS DARI SESI ---
 if (isset($_SESSION['message'])) {
     $type = $_SESSION['message']['type'];
     $text_msg = $_SESSION['message']['text'];
-    // Tambahkan class 'alert'
     $status_message = "<div class=\"alert alert-{$type}\">{$text_msg}</div>"; 
-    unset($_SESSION['message']); // Hapus pesan setelah ditampilkan
+    unset($_SESSION['message']); 
 }
 ?>
 
@@ -66,7 +69,6 @@ if (isset($_SESSION['message'])) {
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
     
     <style>
-        /* --- VARIABLE COLORS (Sama dengan halaman depan) --- */
         :root {
             --color-text: #EAEAEA;
             --color-background: #1A1A1A;
@@ -77,7 +79,6 @@ if (isset($_SESSION['message'])) {
             --color-contrast-text: #1A1A1A; 
         }
 
-        /* --- GLOBAL STYLES --- */
         body {
             font-family: 'Montserrat', sans-serif;
             background-color: var(--color-background);
@@ -89,7 +90,6 @@ if (isset($_SESSION['message'])) {
         a { color: var(--color-accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
 
-        /* --- DASHBOARD LAYOUT --- */
         .dashboard-header {
             background-color: var(--color-card-bg);
             padding: 20px 40px;
@@ -109,8 +109,8 @@ if (isset($_SESSION['message'])) {
         .action-bar {
             padding: 20px 40px;
             display: flex;
-            justify-content: flex-end;
-            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .btn {
@@ -121,6 +121,7 @@ if (isset($_SESSION['message'])) {
             font-size: 0.9em;
             cursor: pointer;
             transition: opacity 0.3s;
+            display: inline-block;
         }
         
         .btn-primary {
@@ -128,16 +129,15 @@ if (isset($_SESSION['message'])) {
             color: var(--color-contrast-text);
             border: none;
         }
-        .btn-primary:hover { opacity: 0.9; }
+        .btn-primary:hover { opacity: 0.9; text-decoration: none; }
 
         .btn-logout {
-            background-color: #581616; /* Merah gelap */
+            background-color: #581616;
             color: var(--color-text);
             border: 1px solid #7c2020;
         }
-        .btn-logout:hover { background-color: #7c2020; }
+        .btn-logout:hover { background-color: #7c2020; text-decoration: none; }
 
-        /* --- TABEL PRODUK --- */
         .product-table-container {
             padding: 20px 40px;
             max-width: 1400px;
@@ -181,7 +181,7 @@ if (isset($_SESSION['message'])) {
         .product-image {
             width: 50px;
             height: 50px;
-            object-fit: contain;
+            object-fit: cover;
             border-radius: 4px;
             border: 1px solid var(--color-subtle-border);
         }
@@ -192,21 +192,20 @@ if (isset($_SESSION['message'])) {
             opacity: 0.7;
         }
 
-        /* --- PESAN STATUS (ALERTS) --- */
         .alert {
             padding: 15px;
-            margin: 15px 40px; /* Memberi jarak di bagian kiri dan kanan */
+            margin: 15px 40px;
             border-radius: 4px;
             font-weight: 600;
             line-height: 1.4;
         }
         .alert-success {
-            background-color: #1a4d1a; /* Hijau gelap */
+            background-color: #1a4d1a;
             color: #ccffcc;
             border: 1px solid #285e28;
         }
         .alert-error {
-            background-color: #4d1a1a; /* Merah gelap */
+            background-color: #4d1a1a;
             color: #ffcccc;
             border: 1px solid #5e2828;
         }
@@ -216,12 +215,13 @@ if (isset($_SESSION['message'])) {
 
     <header class="dashboard-header">
         <h1><?= $text['header'] ?></h1>
-        <a href="logout.php" class="btn btn-logout"><?= $text['logout_btn'] ?></a>
+        <a href="../includes/logout.php" class="btn btn-logout"><?= $text['logout_btn'] ?></a>
     </header>
 
     <?= $status_message ?> 
 
     <div class="action-bar">
+        <a href="../index.php" style="color: var(--color-cream);">← Kembali ke Toko</a>
         <a href="add_product.php" class="btn btn-primary"><?= $text['add_btn'] ?></a>
     </div>
 
@@ -245,7 +245,9 @@ if (isset($_SESSION['message'])) {
                 <?php foreach ($parfum_data as $product): ?>
                 <tr>
                     <td><?= htmlspecialchars($product['id']) ?></td>
-                    <td><img src="<?= htmlspecialchars($product['image_url']) ?>" alt="Gambar Produk" class="product-image"></td>
+                    <td>
+                        <img src="../<?= htmlspecialchars($product['image_url']) ?>" alt="Gambar Produk" class="product-image">
+                    </td>
                     <td><?= htmlspecialchars($product['name']) ?></td>
                     <td>Rp<?= number_format($product['price'], 0, ',', '.') ?></td>
                     <td><?= htmlspecialchars($product['category']) ?></td>
@@ -254,7 +256,7 @@ if (isset($_SESSION['message'])) {
                         
                         <form method="POST" action="delete_product.php" style="display:inline;" onsubmit="return confirm('Anda yakin ingin menghapus produk <?= htmlspecialchars($product['name']) ?>?');">
                             <input type="hidden" name="product_id" value="<?= $product['id'] ?>">
-                            <button type="submit" class="btn" style="background: none; color: #ff6666; border: none; padding: 0; font-size: 0.85em; font-weight: 600; text-transform: uppercase;">
+                            <button type="submit" style="background: none; color: #ff6666; border: none; padding: 0; font-size: 0.85em; font-weight: 600; text-transform: uppercase; cursor: pointer;">
                                 <?= $text['action_delete'] ?>
                             </button>
                         </form>

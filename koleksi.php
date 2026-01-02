@@ -11,7 +11,8 @@ if (session_status() == PHP_SESSION_NONE) {
 // Menggabungkan file koneksi database
 // Pastikan file ini mendefinisikan fungsi get_pdo() yang mengembalikan objek PDO
 // ASUMSI: File ini ada dan berfungsi
-require_once 'db_connect.php'; 
+// 🛠️ PENYESUAIAN STRUKTUR: folder config/
+require_once 'config/db_connect.php'; 
 
 // --- FUNGSI DETEKSI LOKALISASI SEDERHANA ---
 function detect_language() {
@@ -251,7 +252,8 @@ function is_filter_active($key, $value) {
         /* --- BANNER (Tidak Berubah) --- */
         .banner-main {
             height: 80vh;
-            background-image: linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('gambar/banner_bg_pink.png'); 
+            /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+            background-image: linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png'); 
             background-size: cover;
             background-position: center;
             display: flex;
@@ -571,10 +573,10 @@ function is_filter_active($key, $value) {
             </a>
 
             <?php if (isset($_SESSION['is_admin']) && $_SESSION['is_admin']): ?>
-                <a href="admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
+                <a href="admin/admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
                     <span style="font-size: 1.2em; color: var(--color-accent);">👑</span>
                 </a>
-                <a href="logout.php" aria-label="Logout" title="Logout">
+                <a href="includes/logout.php" aria-label="Logout" title="Logout">
                     <span style="font-size: 1.2em;">🚪</span>
                 </a>
             <?php else: ?>
@@ -701,7 +703,7 @@ function is_filter_active($key, $value) {
             }
             ?>
             
-            <form action="login_handler.php" method="POST">
+            <form action="includes/login_handler.php" method="POST">
                 <div class="form-group">
                     <label for="username">Username:</label>
                     <input type="text" id="username" name="username" required>
@@ -752,11 +754,13 @@ function is_filter_active($key, $value) {
             const bannerMain = document.querySelector('.banner-main');
             const bannerBtn = document.querySelector('.banner-main button');
             if (isLight) {
-                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.8) 40%, rgba(255,255,255,0.5)), url('gambar/banner_bg_pink.png')";
+                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.8) 40%, rgba(255,255,255,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#1a1a1a';
                 bannerBtn.style.color = '#1a1a1a';
             } else {
-                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('gambar/banner_bg_pink.png')";
+                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#EAEAEA';
                 bannerBtn.style.color = '#1A1A1A'; 
             }
@@ -825,7 +829,8 @@ function is_filter_active($key, $value) {
                 const productId = button.getAttribute('data-product-id');
 
                 // 1. Lakukan AJAX Request ke add_to_cart.php
-                fetch('add_to_cart.php', {
+                // 🛠️ PENYESUAIAN STRUKTUR: folder includes/
+                fetch('includes/add_to_cart.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',

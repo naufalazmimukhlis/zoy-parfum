@@ -11,8 +11,9 @@ if (session_status() == PHP_SESSION_NONE) {
 // Menggabungkan file koneksi database
 // Pastikan file ini mendefinisikan fungsi get_pdo() yang mengembalikan objek PDO
 // ASUMSI: File ini ada dan berfungsi
-require_once 'db_connect.php'; 
-
+// 🛠️ PENYESUAIAN STRUKTUR: folder config/
+require_once 'config/db_connect.php'; 
+$pdo = get_pdo();
 // --- FUNGSI DETEKSI LOKALISASI SEDERHANA ---
 function detect_language() {
     // Dipaksa 'id' untuk demo lokal
@@ -34,11 +35,12 @@ $text = [
         'btn_banner' => 'Lihat Koleksi',
         'h2_populer' => 'Paling Populer',
         'h2_terbaru' => 'Terbaru',
-        'btn_beli' => 'Pesan Sekarang', // <-- Kunci ini harus sama dengan JS
-        'btn_dibeli' => 'Ditambahkan!', // <-- Kunci ini harus sama dengan JS
+        'btn_beli' => 'Pesan Sekarang',
+        'btn_dibeli' => 'Ditambahkan!',
         'price_start' => 'Mulai Dari',
         'populer_desc' => 'Wewangian yang dicintai oleh banyak orang.',
         'terbaru_desc' => 'Temukan aroma terbaru dari maestro parfum kami.',
+        // Label Filter Baru
         'filter_title' => 'Filter Koleksi', 
         'filter_aroma' => 'Aroma:', 
         'filter_gender' => 'Gender:', 
@@ -62,6 +64,7 @@ $text = [
         'price_start' => 'Starting From',
         'populer_desc' => 'Fragrances loved by many.',
         'terbaru_desc' => 'Discover the newest scents from our perfume masters.',
+        // Filter Labels
         'filter_title' => 'Collection Filters', 
         'filter_aroma' => 'Scent/Notes:', 
         'filter_gender' => 'Gender:', 
@@ -71,7 +74,8 @@ $text = [
     ]
 ];
 
-// --- FUNGSI AMBIL DATA DARI DB & FILTER (LOGIKA FILTER BARU) ---
+// --- FUNGSI AMBIL DATA DARI DB & LOGIKA FILTER ---
+// Kita ambil data produk untuk ditampilkan di halaman depan
 $populer_data = [];
 $terbaru_data = [];
 $all_notes = [];
@@ -80,57 +84,56 @@ $all_genders = [];
 try {
     $pdo = get_pdo();
 
-    // 1. Ambil opsi filter unik untuk Notes dan Gender
+    // 1. Ambil daftar aroma & gender untuk isi dropdown filter (Dinamis dari DB)
     $stmt_notes = $pdo->query("SELECT DISTINCT notes FROM products ORDER BY notes");
     $all_notes = $stmt_notes->fetchAll(PDO::FETCH_COLUMN);
 
     $stmt_gender = $pdo->query("SELECT DISTINCT gender FROM products ORDER BY gender");
     $all_genders = $stmt_gender->fetchAll(PDO::FETCH_COLUMN);
     
-    // 2. Tangani parameter filter dari URL (GET)
+    // 2. Tangkap parameter filter dari URL (GET)
     $filter_aroma = isset($_GET['aroma']) ? trim($_GET['aroma']) : '';
     $filter_gender = isset($_GET['gender']) ? trim($_GET['gender']) : '';
     
+    // 3. Bangun query SQL dinamis berdasarkan filter
     $where_clauses = [];
     $bind_params = [];
     
-    // Validasi dan tambahkan filter Aroma
     if (!empty($filter_aroma) && in_array($filter_aroma, $all_notes)) {
         $where_clauses[] = "notes = :aroma";
         $bind_params[':aroma'] = $filter_aroma;
     }
     
-    // Validasi dan tambahkan filter Gender
     if (!empty($filter_gender) && in_array($filter_gender, $all_genders)) {
         $where_clauses[] = "gender = :gender";
         $bind_params[':gender'] = $filter_gender;
     }
 
-    $where_sql = count($where_clauses) > 0 ? " WHERE " . implode(" AND ", $where_clauses) : "";
+    $where_sql = "";
+    if (count($where_clauses) > 0) {
+        $where_sql = " WHERE " . implode(" AND ", $where_clauses);
+    }
     
-    // 3. Mengambil 4 produk teratas (atau yang paling populer) dengan filter
+    // Query untuk Produk Populer
     $sql_populer = "SELECT id, name, description_{$lang} as description, price, image_url, notes, gender FROM products {$where_sql} LIMIT 4";
     $stmt_populer = $pdo->prepare($sql_populer);
     $stmt_populer->execute($bind_params);
     $populer_data = $stmt_populer->fetchAll(PDO::FETCH_ASSOC);
 
-    // 4. Mengambil 4 produk terbaru (berdasarkan ID tertinggi) dengan filter
+    // Query untuk Produk Terbaru (Order by ID Desc)
     $sql_terbaru = "SELECT id, name, description_{$lang} as description, price, image_url, notes, gender FROM products {$where_sql} ORDER BY id DESC LIMIT 4";
     $stmt_terbaru = $pdo->prepare($sql_terbaru);
     $stmt_terbaru->execute($bind_params);
     $terbaru_data = $stmt_terbaru->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $e) {
-    // Tampilkan error database jika terjadi
-    // Dalam produksi, log error ini, jangan tampilkan ke user
     die("Error mengambil data produk: " . $e->getMessage());
 }
 
-// Fungsi helper untuk menentukan apakah sebuah filter aktif
+// Helper untuk menandai option yang terpilih di dropdown
 function is_filter_active($key, $value) {
     return isset($_GET[$key]) && $_GET[$key] === $value;
 }
-
 ?>
 
 <!DOCTYPE html>
@@ -140,25 +143,24 @@ function is_filter_active($key, $value) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $text[$lang]['title'] ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    
     <style>
         /* --- VARIABLE COLORS --- */
         :root {
-            /* Warna Tema Gelap Default */
             --color-text: #EAEAEA;
             --color-background: #1A1A1A;
-            --color-accent: #B8860B; /* Warna Emas */
+            --color-accent: #B8860B; 
             --color-cream: #FFDEAD;
             --color-subtle-border: #333333;
             --color-sidebar-bg: #222222;
             --color-card-bg: #222222;
-            --color-contrast-text: #1A1A1A; /* Untuk teks di atas aksen */
+            --color-contrast-text: #1A1A1A; /* Text dark untuk button light */
         }
         
         .light-theme {
-            /* Warna Tema Terang */
             --color-text: #1A1A1A;
             --color-background: #F4F4F4;
-            --color-accent: #C5982B; /* Warna Emas yang lebih cerah */
+            --color-accent: #C5982B; 
             --color-cream: #AA8847;
             --color-subtle-border: #CCCCCC;
             --color-sidebar-bg: #FFFFFF;
@@ -186,7 +188,7 @@ function is_filter_active($key, $value) {
             color: var(--color-accent);
         }
 
-        /* --- HEADER & NAVIGATION (Tidak Berubah) --- */
+        /* --- HEADER & NAVIGATION --- */
         .header {
             display: flex;
             justify-content: space-between;
@@ -202,7 +204,7 @@ function is_filter_active($key, $value) {
         }
 
         .light-theme .header {
-            background-color: rgba(255, 255, 255, 0.8);
+             background-color: rgba(255, 255, 255, 0.8);
         }
 
         .logo h1 {
@@ -227,31 +229,25 @@ function is_filter_active($key, $value) {
         }
         
         .nav-icons button, .nav-icons a {
-            background: none;
-            border: none;
-            color: var(--color-text);
-            font-size: 1.2em;
-            cursor: pointer;
-            margin-left: 15px;
-            padding: 5px;
-            transition: color 0.3s;
+            background: none; border: none; color: var(--color-text);
+            font-size: 1.2em; cursor: pointer; margin-left: 15px;
+            padding: 5px; transition: color 0.3s;
         }
         
         .nav-icons button:hover, .nav-icons a:hover {
             color: var(--color-accent);
         }
 
-        .icon-sun, .icon-moon {
-            font-size: 1.4em;
-        }
+        .icon-sun, .icon-moon { font-size: 1.4em; }
         .hidden { display: none; }
         .rotating { animation: spin 0.5s linear; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* --- BANNER (Tidak Berubah) --- */
+        /* --- BANNER --- */
         .banner-main {
             height: 80vh;
-            background-image: linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('gambar/banner_bg_pink.png'); 
+            /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+            background-image: linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png'); 
             background-size: cover;
             background-position: center;
             display: flex;
@@ -295,7 +291,7 @@ function is_filter_active($key, $value) {
             background-color: var(--color-cream);
         }
 
-        /* --- FILTER BAR STYLES (Modifikasi untuk inline/bersebelahan) --- */
+        /* --- FILTER BAR STYLES (NEW) --- */
         .filter-bar {
             display: flex;
             justify-content: center;
@@ -306,11 +302,10 @@ function is_filter_active($key, $value) {
             background-color: var(--color-sidebar-bg);
         }
         
-        /* CSS Tambahan untuk membuat filter menjadi horizontal */
         .filter-bar form {
-            display: flex; 
+            display: flex;
             align-items: center;
-            gap: 20px; 
+            gap: 20px;
         }
 
         .filter-group {
@@ -318,7 +313,7 @@ function is_filter_active($key, $value) {
             align-items: center;
             gap: 10px;
         }
-        
+
         .filter-bar h3 {
             font-family: 'Cormorant Garamond', serif;
             font-size: 1.5em;
@@ -347,6 +342,7 @@ function is_filter_active($key, $value) {
 
         .filter-group select:focus {
             border-color: var(--color-accent);
+            outline: none;
         }
 
         .filter-group button[type="submit"] {
@@ -357,7 +353,8 @@ function is_filter_active($key, $value) {
         }
 
         .filter-group button[type="submit"]:hover {
-            opacity: 0.9;
+            background-color: var(--color-cream);
+            border-color: var(--color-cream);
         }
 
         .filter-group a.clear-btn {
@@ -371,16 +368,19 @@ function is_filter_active($key, $value) {
             text-transform: uppercase;
             opacity: 0.7;
         }
+        
         .filter-group a.clear-btn:hover {
             opacity: 1;
+            color: var(--color-accent);
+            border-color: var(--color-accent);
         }
 
-        /* --- PRODUCT SECTION (Tidak Berubah) --- */
+        /* --- PRODUCT SECTIONS --- */
         .section-title {
             text-align: center;
             padding: 60px 20px 20px;
         }
-        
+
         .section-title h2 {
             font-family: 'Cormorant Garamond', serif;
             font-size: 3em;
@@ -413,7 +413,7 @@ function is_filter_active($key, $value) {
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s, background-color 0.5s;
         }
-        
+
         .product-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 10px 20px rgba(0,0,0,0.2);
@@ -432,7 +432,7 @@ function is_filter_active($key, $value) {
             font-weight: 600;
             margin-top: 0;
             margin-bottom: 5px;
-            height: 3.0em; 
+            height: 3.0em; /* Agar tinggi card seragam */
             overflow: hidden;
         }
 
@@ -443,13 +443,13 @@ function is_filter_active($key, $value) {
             overflow: hidden;
             margin-bottom: 10px;
         }
-        
+
         .product-info {
             font-size: 0.8em;
             opacity: 0.9;
             margin-bottom: 10px;
         }
-        /* Style untuk badge Gender/Notes */
+
         .product-info span {
             display: inline-block;
             margin: 0 5px;
@@ -460,7 +460,6 @@ function is_filter_active($key, $value) {
             font-weight: 600;
             font-size: 0.75em;
         }
-
 
         .product-card .price {
             font-size: 1.3em;
@@ -487,8 +486,8 @@ function is_filter_active($key, $value) {
             border-color: var(--color-accent);
             color: var(--color-contrast-text);
         }
-        
-        /* --- FOOTER & MODAL (Tidak Berubah) --- */
+
+        /* --- FOOTER --- */
         .footer {
             text-align: center;
             padding: 40px 20px;
@@ -497,6 +496,8 @@ function is_filter_active($key, $value) {
             font-size: 0.9em;
             margin-top: 40px;
         }
+        
+        /* --- MODAL LOGIN CSS --- */
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0, 0, 0, 0.7);
@@ -571,10 +572,10 @@ function is_filter_active($key, $value) {
             </a>
 
             <?php if (isset($_SESSION['is_admin']) && $_SESSION['is_admin']): ?>
-                <a href="admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
+                <a href="admin/admin_dashboard.php" aria-label="Admin Dashboard" title="Dashboard Admin">
                     <span style="font-size: 1.2em; color: var(--color-accent);">👑</span>
                 </a>
-                <a href="logout.php" aria-label="Logout" title="Logout">
+                <a href="includes/logout.php" aria-label="Logout" title="Logout">
                     <span style="font-size: 1.2em;">🚪</span>
                 </a>
             <?php else: ?>
@@ -597,7 +598,6 @@ function is_filter_active($key, $value) {
         <section id="filter-section" class="filter-bar">
             <h3><?= $text[$lang]['filter_title'] ?></h3>
             <form method="GET" action="koleksi.php"> 
-                
                 <div class="filter-group">
                     <label for="aroma-select"><?= $text[$lang]['filter_aroma'] ?></label>
                     <select name="aroma" id="aroma-select">
@@ -682,7 +682,6 @@ function is_filter_active($key, $value) {
                 <?php endforeach; ?>
             </div>
         </section>
-
     </main>
 
     <footer class="footer">
@@ -694,14 +693,13 @@ function is_filter_active($key, $value) {
             <h3>Login Admin</h3>
             
             <?php 
-            // Tampilkan pesan error jika ada
             if (isset($_SESSION['login_error'])) {
                 echo '<p class="error-message">' . $_SESSION['login_error'] . '</p>';
-                unset($_SESSION['login_error']); // Hapus pesan setelah ditampilkan
+                unset($_SESSION['login_error']);
             }
             ?>
             
-            <form action="login_handler.php" method="POST">
+            <form action="includes/login_handler.php" method="POST">
                 <div class="form-group">
                     <label for="username">Username:</label>
                     <input type="text" id="username" name="username" required>
@@ -724,27 +722,24 @@ function is_filter_active($key, $value) {
         const iconMoon = document.querySelector('.icon-moon');
         const iconSun = document.querySelector('.icon-sun');
         
-        // Perbaikan: ID modal & tombol harus sesuai dengan HTML
         const loginModal = document.getElementById('login-modal');
         const showLoginBtn = document.getElementById('show-login-modal');
         const closeModalBtn = document.getElementById('close-modal');
 
-        // Perbaikan: Selector tombol keranjang disesuaikan ke .cart-btn
         const cartButtons = document.querySelectorAll('.cart-btn'); 
-        
-        // Perbaikan: Variabel teks harus sesuai dengan key PHP
+
+        // Teks untuk button (diambil dari PHP untuk sinkronisasi)
         const textBuy = "<?= $text[$lang]['btn_beli'] ?>"; 
         const textBought = "<?= $text[$lang]['btn_dibeli'] ?>"; 
 
-
-        // --- FUNGSI TEMA & IKON ---
+        // --- FUNGSI TEMA ---
         function updateIcons(isLight) {
-            if (isLight) { 
-                iconMoon.classList.add('hidden'); 
-                iconSun.classList.remove('hidden'); 
-            } else { 
-                iconMoon.classList.remove('hidden'); 
-                iconSun.classList.add('hidden'); 
+            if (isLight) {
+                iconMoon.classList.add('hidden');
+                iconSun.classList.remove('hidden');
+            } else {
+                iconMoon.classList.remove('hidden');
+                iconSun.classList.add('hidden');
             }
         }
         
@@ -752,11 +747,13 @@ function is_filter_active($key, $value) {
             const bannerMain = document.querySelector('.banner-main');
             const bannerBtn = document.querySelector('.banner-main button');
             if (isLight) {
-                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.8) 40%, rgba(255,255,255,0.5)), url('gambar/banner_bg_pink.png')";
+                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.8) 40%, rgba(255,255,255,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#1a1a1a';
                 bannerBtn.style.color = '#1a1a1a';
             } else {
-                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('gambar/banner_bg_pink.png')";
+                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+                bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#EAEAEA';
                 bannerBtn.style.color = '#1A1A1A'; 
             }
@@ -764,30 +761,30 @@ function is_filter_active($key, $value) {
 
         function toggleTheme() {
             themeToggle.classList.add('rotating');
-            setTimeout(() => { themeToggle.classList.remove('rotating'); }, 500);
+            setTimeout(() => {
+                themeToggle.classList.remove('rotating');
+            }, 500);
 
             body.classList.toggle('light-theme');
             const isLight = body.classList.contains('light-theme');
-            
             updateIcons(isLight);
             updateBannerStyles(isLight);
             localStorage.setItem('theme', isLight ? 'light' : 'dark');
         }
 
+        // Cek tema di localStorage
         const savedTheme = localStorage.getItem('theme');
-        const isLightInitial = (savedTheme === 'light');
-        
-        if (isLightInitial) { 
-            body.classList.add('light-theme'); 
-            updateIcons(true); 
-        } else { 
-            body.classList.remove('light-theme'); 
-            updateIcons(false); 
+        if (savedTheme === 'light') {
+            body.classList.add('light-theme');
+            updateIcons(true);
+            updateBannerStyles(true);
+        } else {
+            body.classList.remove('light-theme');
+            updateIcons(false);
+            updateBannerStyles(false);
         }
-        updateBannerStyles(isLightInitial);
 
         themeToggle.addEventListener('click', toggleTheme);
-
 
         // --- FUNGSI MODAL LOGIN ---
         if (showLoginBtn) {
@@ -815,22 +812,22 @@ function is_filter_active($key, $value) {
                 loginModal.classList.remove('hidden');
             }
         }
-        
-        // --- FUNGSI KERANJANG (UX Feedback) ---
-        // Logika pengiriman data keranjang harusnya menggunakan product ID dari data-product-id
+
+        // --- FUNGSI KERANJANG (AJAX & UX Feedback) ---
         cartButtons.forEach(button => {
             button.addEventListener('click', (e) => {
                 e.preventDefault(); 
-                
+
                 const productId = button.getAttribute('data-product-id');
 
                 // 1. Lakukan AJAX Request ke add_to_cart.php
-                fetch('add_to_cart.php', {
+                // 🛠️ PENYESUAIAN STRUKTUR: folder includes/
+                fetch('includes/add_to_cart.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                     },
-                    // Kirim ID Produk (yang benar-benar ID) ke PHP
+                    // Kirim Nama Produk (string) sebagai ID ke PHP (sesuai kode lama Anda)
                     body: `product_id=${encodeURIComponent(productId)}`
                 })
                 .then(response => {

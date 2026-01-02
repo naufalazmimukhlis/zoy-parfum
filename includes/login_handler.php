@@ -1,11 +1,21 @@
 <?php
-// Include file koneksi untuk memulai sesi dan mendapatkan objek PDO
-require_once 'db_connect.php';
+// =================================================================================
+// 1. KODE PHP: MEMULAI SESI & LOGIKA LOGIN
+// =================================================================================
 
+// ⚠️ Memastikan Sesi Dimulai sebelum menggunakan $_SESSION
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Menyesuaikan path koneksi: keluar dari 'includes/' masuk ke 'config/'
+require_once '../config/db_connect.php';
+$pdo = get_pdo();
 // Pastikan form disubmit menggunakan metode POST
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
+    
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
     $pdo = get_pdo();
 
     // 1. Ambil data user dari database berdasarkan username
@@ -15,28 +25,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($user) {
-        // 2. Verifikasi password (menggunakan password_hash adalah praktik terbaik)
-        // ⚠️ PENTING: Anda harus mengganti password Admin di tabel users
-        // dengan hasil dari password_hash('admin123', PASSWORD_DEFAULT) agar ini berfungsi.
-        
-        // Cek PENGEMBANGAN SEMENTARA (jika Anda belum tahu cara menggunakan password_hash)
-        // Ini SANGAT TIDAK AMAN untuk produksi:
+        // 2. Verifikasi password.
+        // Baris di bawah menggunakan pengecekan string langsung (sesuai kode bawaan Anda)
         $is_password_valid = ($password === $user['password']); 
         
-        /* // Cek KEAMANAN STANDAR (Yang seharusnya):
-        // $is_password_valid = password_verify($password, $user['password']);
-        */
-        
         if ($is_password_valid) {
-            // 3. Verifikasi apakah user adalah Admin
+            // 3. Verifikasi apakah user adalah Admin (kolom is_admin = 1)
             if ($user['is_admin'] == 1) {
                 // Login Admin Berhasil! Set Sesi Admin
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['username'] = $user['username'];
                 $_SESSION['is_admin'] = true;
                 
-                // Redirect ke halaman Admin Dashboard
-                header("Location: admin_dashboard.php");
+                // Redirect ke halaman Admin Dashboard (keluar 'includes/' masuk ke 'admin/')
+                header("Location: ../admin/admin_dashboard.php");
                 exit();
             } else {
                 // User ditemukan, tapi bukan Admin
@@ -52,7 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 }
 
-// Jika login gagal atau tidak melalui POST, kembali ke index dengan error
-header("Location: index.php");
+// Jika login gagal atau tidak melalui POST, kembali ke index di root
+header("Location: ../index.php");
 exit();
 ?>

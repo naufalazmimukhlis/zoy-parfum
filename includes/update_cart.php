@@ -1,27 +1,30 @@
 <?php
 // =================================================================================
-// File: update_cart.php
+// File: includes/update_cart.php
 // Tanggung jawab: Mengubah kuantitas produk atau menghapus produk dari session keranjang
 // =================================================================================
 
+// 1. Memulai Session
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
+// 2. Set Header untuk mengembalikan respons JSON
 header('Content-Type: application/json');
 
+// Pastikan session cart tersedia dalam bentuk array
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
 
-// Cek data yang dikirim melalui POST
+// 3. Cek data yang dikirim melalui POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id']) && isset($_POST['action'])) {
     
-    $product_id = trim($_POST['product_id']); // Nama Produk (string)
+    $product_id = trim($_POST['product_id']); // Nama Produk atau ID (string/int)
     $action = $_POST['action'];
 
+    // Validasi apakah produk ada di keranjang
     if (!isset($_SESSION['cart'][$product_id])) {
-        // Jika produk tidak ada di keranjang, tidak perlu melakukan apa-apa.
         echo json_encode([
             "success" => false, 
             "message" => "Produk tidak ditemukan di keranjang."
@@ -30,17 +33,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id']) && isse
     }
 
     $current_qty = $_SESSION['cart'][$product_id]['qty'];
+    $message = "";
 
     switch ($action) {
         
         case 'delete':
-            // --- LOGIKA HAPUS ---
+            // --- LOGIKA HAPUS PRODUK ---
             unset($_SESSION['cart'][$product_id]);
-            $message = "Produk berhasil dihapus.";
+            $message = "Produk berhasil dihapus dari keranjang.";
             break;
 
         case 'update':
-            // --- LOGIKA UBAH KUANTITAS ---
+            // --- LOGIKA UBAH KUANTITAS (Tambah/Kurang) ---
             $change = isset($_POST['change']) ? $_POST['change'] : '';
 
             if ($change === 'increment') {
@@ -51,14 +55,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id']) && isse
                     $_SESSION['cart'][$product_id]['qty'] = $current_qty - 1;
                     $message = "Kuantitas berhasil dikurangi.";
                 } else {
-                    // Jika kuantitas 1 dan dikurangi, hapus produk
+                    // Jika kuantitas sudah 1 dan dikurangi, maka produk dihapus
                     unset($_SESSION['cart'][$product_id]);
-                    $message = "Kuantitas dikurangi, produk dihapus karena kuantitas mencapai nol.";
+                    $message = "Produk dihapus karena kuantitas mencapai nol.";
                 }
             } else {
-                 http_response_code(400); 
-                 echo json_encode(["success" => false, "message" => "Perubahan kuantitas tidak valid."]);
-                 exit;
+                http_response_code(400); 
+                echo json_encode(["success" => false, "message" => "Aksi perubahan kuantitas tidak valid."]);
+                exit;
             }
             break;
             
@@ -68,20 +72,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id']) && isse
             exit;
     }
 
+    // --- HITUNG ULANG TOTAL KUANTITAS UNTUK BADGE ---
+    $total_quantity = 0;
+    if (!empty($_SESSION['cart'])) {
+        foreach ($_SESSION['cart'] as $item) {
+            $total_quantity += $item['qty'];
+        }
+    }
+
     // Mengembalikan respons sukses ke JavaScript
     echo json_encode([
         "success" => true,
         "message" => $message,
-        "cart_count" => count($_SESSION['cart']) 
+        "cart_count" => $total_quantity 
     ]);
     exit;
 
 } else {
-    // Mengembalikan respons gagal jika ada masalah dengan permintaan
+    // Mengembalikan respons gagal jika permintaan tidak sesuai
     http_response_code(400); 
     echo json_encode([
         "success" => false,
-        "message" => "Permintaan tidak valid."
+        "message" => "Permintaan tidak valid (Bad Request)."
     ]);
     exit;
 }
