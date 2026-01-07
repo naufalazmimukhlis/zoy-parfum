@@ -9,9 +9,6 @@ if (session_status() == PHP_SESSION_NONE) {
 }
 
 // Menggabungkan file koneksi database
-// Pastikan file ini mendefinisikan fungsi get_pdo() yang mengembalikan objek PDO
-// ASUMSI: File ini ada dan berfungsi
-// 🛠️ PENYESUAIAN STRUKTUR: folder config/
 require_once 'config/db_connect.php'; 
 
 // --- FUNGSI DETEKSI LOKALISASI SEDERHANA ---
@@ -25,58 +22,53 @@ $lang = detect_language();
 // --- TEXT LOKALISASI (Teks Filter BARU sudah ditambahkan) --
 $text = [
     'id' => [
-        'title' => 'ZOY PARFUM | Parfum Mewah Eksklusif',
+        'title' => 'Koleksi Parfum | ZOY PARFUM',
         'logo' => 'ZOY PARFUM',
         'nav_col' => 'Koleksi',
         'nav_exc' => 'Eksklusif',
         'nav_cont' => 'Kontak',
-        'h1_banner' => 'Perjalanan Aroma Tak Terlupakan',
-        'p_banner' => 'Temukan wewangian klasik yang mencerminkan jati diri Anda.',
-        'btn_banner' => 'Lihat Koleksi',
-        'h2_populer' => 'Paling Populer',
-        'h2_terbaru' => 'Terbaru',
-        'btn_beli' => 'Pesan Sekarang', // <-- Kunci ini harus sama dengan JS
-        'btn_dibeli' => 'Ditambahkan!', // <-- Kunci ini harus sama dengan JS
-        'price_start' => 'Mulai Dari',
-        'populer_desc' => 'Wewangian yang dicintai oleh banyak orang.',
-        'terbaru_desc' => 'Temukan aroma terbaru dari maestro parfum kami.',
+        'h1_banner' => 'Jelajahi Koleksi Lengkap',
+        'p_banner' => 'Temukan wewangian yang sempurna untuk setiap momen dan kepribadian.',
+        'btn_banner' => 'Filter Koleksi',
+        'btn_beli' => 'Pesan Sekarang',
+        'btn_dibeli' => 'Ditambahkan!',
+        'empty_msg' => 'Tidak ada produk yang ditemukan dengan filter yang dipilih.',
         'filter_title' => 'Filter Koleksi', 
         'filter_aroma' => 'Aroma:', 
         'filter_gender' => 'Gender:', 
         'filter_all' => 'Semua', 
         'filter_apply' => 'Terapkan Filter', 
-        'filter_clear' => 'Hapus Filter' 
+        'filter_clear' => 'Hapus Filter',
+        'menu_toggle' => 'Toggle Menu',
+        'close' => 'Tutup'
     ],
     'en' => [
-        'title' => 'ZOY PARFUM | Luxury Exclusive Perfume',
+        'title' => 'Perfume Collection | ZOY PARFUM',
         'logo' => 'ZOY PARFUM',
         'nav_col' => 'Collection',
         'nav_exc' => 'Exclusive',
         'nav_cont' => 'Contact',
-        'h1_banner' => 'An Unforgettable Scent Journey',
-        'p_banner' => 'Discover classic fragrances that reflect your true self.',
-        'btn_banner' => 'View Collection',
-        'h2_populer' => 'Most Popular',
-        'h2_terbaru' => 'New Arrivals',
+        'h1_banner' => 'Explore Our Complete Collection',
+        'p_banner' => 'Discover the perfect fragrance for every moment and personality.',
+        'btn_banner' => 'Filter Collection',
         'btn_beli' => 'Order Now',
         'btn_dibeli' => 'Added!',
-        'price_start' => 'Starting From',
-        'populer_desc' => 'Fragrances loved by many.',
-        'terbaru_desc' => 'Discover the newest scents from our perfume masters.',
+        'empty_msg' => 'No products found with the selected filters.',
         'filter_title' => 'Collection Filters', 
         'filter_aroma' => 'Scent/Notes:', 
         'filter_gender' => 'Gender:', 
         'filter_all' => 'All', 
         'filter_apply' => 'Apply Filter', 
-        'filter_clear' => 'Clear Filter' 
+        'filter_clear' => 'Clear Filter',
+        'menu_toggle' => 'Toggle Menu',
+        'close' => 'Close'
     ]
 ];
 
 // --- FUNGSI AMBIL DATA DARI DB & FILTER (LOGIKA FILTER BARU) ---
-$populer_data = [];
-$terbaru_data = [];
 $all_notes = [];
 $all_genders = [];
+$all_products = [];
 
 try {
     $pdo = get_pdo();
@@ -109,21 +101,13 @@ try {
 
     $where_sql = count($where_clauses) > 0 ? " WHERE " . implode(" AND ", $where_clauses) : "";
     
-    // 3. Mengambil 4 produk teratas (atau yang paling populer) dengan filter
-    $sql_populer = "SELECT id, name, description_{$lang} as description, price, image_url, notes, gender FROM products {$where_sql} LIMIT 4";
-    $stmt_populer = $pdo->prepare($sql_populer);
-    $stmt_populer->execute($bind_params);
-    $populer_data = $stmt_populer->fetchAll(PDO::FETCH_ASSOC);
-
-    // 4. Mengambil 4 produk terbaru (berdasarkan ID tertinggi) dengan filter
-    $sql_terbaru = "SELECT id, name, description_{$lang} as description, price, image_url, notes, gender FROM products {$where_sql} ORDER BY id DESC LIMIT 4";
-    $stmt_terbaru = $pdo->prepare($sql_terbaru);
-    $stmt_terbaru->execute($bind_params);
-    $terbaru_data = $stmt_terbaru->fetchAll(PDO::FETCH_ASSOC);
+    // 3. Mengambil SEMUA produk dengan filter
+    $sql_products = "SELECT id, name, description_{$lang} as description, price, image_url, notes, gender FROM products {$where_sql} ORDER BY id DESC";
+    $stmt_products = $pdo->prepare($sql_products);
+    $stmt_products->execute($bind_params);
+    $all_products = $stmt_products->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $e) {
-    // Tampilkan error database jika terjadi
-    // Dalam produksi, log error ini, jangan tampilkan ke user
     die("Error mengambil data produk: " . $e->getMessage());
 }
 
@@ -152,14 +136,14 @@ function is_filter_active($key, $value) {
             --color-subtle-border: #333333;
             --color-sidebar-bg: #222222;
             --color-card-bg: #222222;
-            --color-contrast-text: #1A1A1A; /* Untuk teks di atas aksen */
+            --color-contrast-text: #1A1A1A;
         }
         
         .light-theme {
             /* Warna Tema Terang */
             --color-text: #1A1A1A;
             --color-background: #F4F4F4;
-            --color-accent: #C5982B; /* Warna Emas yang lebih cerah */
+            --color-accent: #C5982B;
             --color-cream: #AA8847;
             --color-subtle-border: #CCCCCC;
             --color-sidebar-bg: #FFFFFF;
@@ -174,7 +158,14 @@ function is_filter_active($key, $value) {
             color: var(--color-text);
             margin: 0;
             padding: 0;
+            padding-top: 60px; /* FIX: Padding untuk header fixed */
             transition: background-color 0.5s, color 0.5s;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding-top: 80px; /* FIX: Padding untuk desktop */
+            }
         }
         
         a {
@@ -187,44 +178,121 @@ function is_filter_active($key, $value) {
             color: var(--color-accent);
         }
 
-        /* --- HEADER & NAVIGATION (Tidak Berubah) --- */
+        /* --- RESPONSIVE HEADER & NAVIGATION --- */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px 40px;
+            padding: 15px 20px;
             position: fixed;
+            top: 0; /* FIX: Pastikan di atas */
+            left: 0;
             width: 100%;
             box-sizing: border-box;
             z-index: 1000;
-            background-color: rgba(26, 26, 26, 0.8);
+            background-color: rgba(26, 26, 26, 0.95);
             backdrop-filter: blur(5px);
             border-bottom: 1px solid var(--color-subtle-border);
         }
 
+        @media (min-width: 768px) {
+            .header {
+                padding: 20px 40px;
+            }
+        }
+
         .light-theme .header {
-            background-color: rgba(255, 255, 255, 0.8);
+            background-color: rgba(255, 255, 255, 0.95);
         }
 
         .logo h1 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 2.2em;
+            font-size: 1.8em;
             font-weight: 600;
             color: var(--color-accent);
             margin: 0;
         }
 
+        @media (min-width: 768px) {
+            .logo h1 {
+                font-size: 2.2em;
+            }
+        }
+
+        /* Navigation Styles - Mobile First */
+        .nav-links {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 300px;
+            height: 100vh;
+            background-color: var(--color-sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            padding: 80px 30px 30px;
+            transition: right 0.3s ease-in-out;
+            z-index: 999;
+            border-left: 1px solid var(--color-subtle-border);
+        }
+
+        .nav-links.active {
+            right: 0;
+        }
+
         .nav-links a {
-            margin: 0 15px;
+            margin: 15px 0;
             font-weight: 400;
             text-transform: uppercase;
             letter-spacing: 1px;
-            font-size: 0.9em;
+            font-size: 1.1em;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--color-subtle-border);
+        }
+
+        /* Penanda Halaman Aktif */
+        .nav-links a[href="koleksi.php"] {
+            color: var(--color-accent);
+            font-weight: 600;
+            border-bottom: 2px solid var(--color-accent);
+            padding-bottom: 2px;
+        }
+
+        @media (min-width: 768px) {
+            .nav-links {
+                position: static;
+                width: auto;
+                height: auto;
+                flex-direction: row;
+                padding: 0;
+                background: transparent;
+                border: none;
+                display: flex;
+            }
+            
+            .nav-links a {
+                margin: 0 15px;
+                padding: 0;
+                border: none;
+                font-size: 0.9em;
+            }
+            
+            .nav-links a[href="koleksi.php"] {
+                border-bottom: 2px solid var(--color-accent);
+                padding-bottom: 2px;
+            }
         }
 
         .nav-icons {
             display: flex;
             align-items: center;
+            gap: 10px;
+        }
+        
+        @media (min-width: 768px) {
+            .nav-icons {
+                gap: 15px;
+            }
         }
         
         .nav-icons button, .nav-icons a {
@@ -233,7 +301,6 @@ function is_filter_active($key, $value) {
             color: var(--color-text);
             font-size: 1.2em;
             cursor: pointer;
-            margin-left: 15px;
             padding: 5px;
             transition: color 0.3s;
         }
@@ -242,43 +309,121 @@ function is_filter_active($key, $value) {
             color: var(--color-accent);
         }
 
+        .menu-toggle {
+            display: block;
+            background: none;
+            border: none;
+            color: var(--color-text);
+            font-size: 1.5em;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        @media (min-width: 768px) {
+            .menu-toggle {
+                display: none;
+            }
+        }
+
+        .close-menu {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--color-text);
+            font-size: 1.5em;
+            cursor: pointer;
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            .close-menu {
+                display: none;
+            }
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
         .icon-sun, .icon-moon {
             font-size: 1.4em;
         }
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .rotating { animation: spin 0.5s linear; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* --- BANNER (Tidak Berubah) --- */
+        /* --- RESPONSIVE BANNER --- */
         .banner-main {
-            height: 80vh;
-            /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
+            height: 70vh;
+            min-height: 500px;
             background-image: linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png'); 
             background-size: cover;
             background-position: center;
             display: flex;
             align-items: center;
-            padding: 0 80px;
+            padding: 0 20px;
             text-shadow: 0 0 5px rgba(0,0,0,0.5);
             transition: background-image 0.5s, color 0.5s;
+            /* FIX: Hapus margin-top karena sudah ada padding di body */
+        }
+
+        @media (min-width: 768px) {
+            .banner-main {
+                height: 80vh;
+                padding: 0 80px;
+                /* FIX: Hapus margin-top karena sudah ada padding di body */
+            }
         }
 
         .banner-content {
-            max-width: 500px;
+            max-width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .banner-content {
+                max-width: 600px;
+            }
         }
 
         .banner-content h1 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 4em;
+            font-size: 2.5em;
             font-weight: 600;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             line-height: 1.1;
         }
 
+        @media (min-width: 768px) {
+            .banner-content h1 {
+                font-size: 4em;
+                margin-bottom: 20px;
+            }
+        }
+
         .banner-content p {
-            font-size: 1.2em;
-            margin-bottom: 30px;
+            font-size: 1em;
+            margin-bottom: 20px;
             opacity: 0.8;
+        }
+
+        @media (min-width: 768px) {
+            .banner-content p {
+                font-size: 1.2em;
+                margin-bottom: 30px;
+            }
         }
 
         .banner-content button {
@@ -291,34 +436,66 @@ function is_filter_active($key, $value) {
             text-transform: uppercase;
             font-weight: 600;
             transition: background-color 0.3s;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .banner-content button {
+                width: auto;
+            }
         }
 
         .banner-content button:hover {
             background-color: var(--color-cream);
         }
 
-        /* --- FILTER BAR STYLES (Modifikasi untuk inline/bersebelahan) --- */
+        /* --- RESPONSIVE FILTER BAR --- */
         .filter-bar {
             display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-            padding: 20px 40px;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
             border-bottom: 1px solid var(--color-subtle-border);
             background-color: var(--color-sidebar-bg);
         }
+
+        @media (min-width: 768px) {
+            .filter-bar {
+                flex-direction: row;
+                align-items: center;
+                gap: 20px;
+                padding: 20px 40px;
+            }
+        }
         
-        /* CSS Tambahan untuk membuat filter menjadi horizontal */
         .filter-bar form {
-            display: flex; 
-            align-items: center;
-            gap: 20px; 
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .filter-bar form {
+                flex-direction: row;
+                align-items: center;
+                gap: 20px;
+                width: auto;
+            }
         }
 
         .filter-group {
             display: flex;
-            align-items: center;
-            gap: 10px;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        @media (min-width: 768px) {
+            .filter-group {
+                flex-direction: row;
+                align-items: center;
+                gap: 10px;
+            }
         }
         
         .filter-bar h3 {
@@ -326,7 +503,14 @@ function is_filter_active($key, $value) {
             font-size: 1.5em;
             color: var(--color-accent);
             margin: 0;
-            margin-right: 15px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .filter-bar h3 {
+                text-align: left;
+                margin-right: 15px;
+            }
         }
 
         .filter-group label {
@@ -336,7 +520,7 @@ function is_filter_active($key, $value) {
         }
 
         .filter-group select, .filter-group button {
-            padding: 8px 15px;
+            padding: 10px 15px;
             border: 1px solid var(--color-subtle-border);
             border-radius: 4px;
             background-color: var(--color-card-bg);
@@ -345,10 +529,6 @@ function is_filter_active($key, $value) {
             font-family: 'Montserrat', sans-serif;
             font-size: 0.9em;
             transition: background-color 0.3s, border-color 0.3s, color 0.3s;
-        }
-
-        .filter-group select:focus {
-            border-color: var(--color-accent);
         }
 
         .filter-group button[type="submit"] {
@@ -363,7 +543,7 @@ function is_filter_active($key, $value) {
         }
 
         .filter-group a.clear-btn {
-            padding: 8px 15px;
+            padding: 10px 15px;
             border: 1px solid var(--color-text);
             border-radius: 4px;
             background-color: transparent;
@@ -372,48 +552,49 @@ function is_filter_active($key, $value) {
             font-weight: 400;
             text-transform: uppercase;
             opacity: 0.7;
+            text-align: center;
+            display: inline-block;
         }
         .filter-group a.clear-btn:hover {
             opacity: 1;
         }
 
-        /* --- PRODUCT SECTION (Tidak Berubah) --- */
-        .section-title {
-            text-align: center;
-            padding: 60px 20px 20px;
-        }
-        
-        .section-title h2 {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 3em;
-            font-weight: 600;
-            color: var(--color-accent);
-            margin-bottom: 10px;
+        /* --- RESPONSIVE PRODUCT GRID --- */
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
         }
 
-        .section-title p {
-            font-size: 1em;
-            opacity: 0.7;
-            margin-bottom: 30px;
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 40px;
+            }
         }
 
         .product-grid {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
             justify-content: center;
-            flex-wrap: wrap;
-            padding: 0 40px 60px;
-            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .product-grid {
+                gap: 30px;
+            }
         }
 
         .product-card {
             background-color: var(--color-card-bg);
             border: 1px solid var(--color-subtle-border);
             border-radius: 8px;
-            width: 280px;
-            padding: 20px;
             text-align: center;
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s, background-color 0.5s;
+            overflow: hidden;
+            width: 100%;
+            box-sizing: border-box;
         }
         
         .product-card:hover {
@@ -421,58 +602,105 @@ function is_filter_active($key, $value) {
             box-shadow: 0 10px 20px rgba(0,0,0,0.2);
         }
 
+        .img-wrapper {
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-color: #333; 
+        }
+
+        @media (min-width: 768px) {
+            .img-wrapper {
+                height: 250px;
+            }
+        }
+
         .product-card img {
-            max-width: 80%;
-            height: auto;
-            margin-bottom: 15px;
-            border-radius: 4px;
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            transition: transform 0.5s ease-in-out;
+        }
+        
+        .product-card:hover img {
+            transform: scale(1.08);
+        }
+        
+        .card-content {
+            padding: 20px 15px 25px 15px;
+        }
+
+        @media (min-width: 768px) {
+            .card-content {
+                padding: 25px 20px 35px 20px;
+            }
         }
 
         .product-card h3 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 1.5em;
+            font-size: 1.3em;
             font-weight: 600;
             margin-top: 0;
             margin-bottom: 5px;
-            height: 3.0em; 
+            min-height: 3.2em;
             overflow: hidden;
+            line-height: 1.4;
         }
 
+        @media (min-width: 768px) {
+            .product-card h3 {
+                font-size: 1.5em;
+                min-height: 3.0em;
+            }
+        }
+        
         .product-card p.description {
-            font-size: 0.9em;
+            font-size: 0.85em;
             opacity: 0.7;
-            height: 2.8em;
+            min-height: 3.6em;
             overflow: hidden;
             margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        @media (min-width: 768px) {
+            .product-card p.description {
+                font-size: 0.9em;
+                min-height: 2.8em;
+            }
         }
         
         .product-info {
-            font-size: 0.8em;
+            font-size: 0.75em;
             opacity: 0.9;
             margin-bottom: 10px;
-        }
-        /* Style untuk badge Gender/Notes */
-        .product-info span {
-            display: inline-block;
-            margin: 0 5px;
-            padding: 3px 8px;
-            border-radius: 12px;
-            background-color: var(--color-accent);
-            color: var(--color-contrast-text);
-            font-weight: 600;
-            font-size: 0.75em;
+            line-height: 1.4;
         }
 
+        @media (min-width: 768px) {
+            .product-info {
+                font-size: 0.8em;
+            }
+        }
 
         .product-card .price {
-            font-size: 1.3em;
+            font-size: 1.1em;
             font-weight: 600;
             color: var(--color-accent);
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             display: block;
         }
 
-        .product-card button {
+        @media (min-width: 768px) {
+            .product-card .price {
+                font-size: 1.3em;
+                margin-bottom: 20px;
+            }
+        }
+        
+        .add-to-cart {
             padding: 10px 20px;
             background-color: transparent;
             color: var(--color-cream);
@@ -482,72 +710,156 @@ function is_filter_active($key, $value) {
             font-weight: 600;
             text-transform: uppercase;
             transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+            width: 100%;
+            font-size: 0.9em;
         }
 
-        .product-card button:hover {
+        @media (min-width: 768px) {
+            .add-to-cart {
+                width: auto;
+                font-size: 1em;
+            }
+        }
+
+        .add-to-cart:hover {
             background-color: var(--color-accent);
             border-color: var(--color-accent);
             color: var(--color-contrast-text);
         }
+
+        /* Empty Message Styling */
+        .empty-message {
+            grid-column: 1 / -1; 
+            text-align: center; 
+            opacity: 0.7; 
+            padding: 50px 20px;
+            font-size: 1em;
+        }
+
+        @media (min-width: 768px) {
+            .empty-message {
+                font-size: 1.1em;
+                padding: 50px 0;
+            }
+        }
         
-        /* --- FOOTER & MODAL (Tidak Berubah) --- */
+        /* --- RESPONSIVE FOOTER --- */
         .footer {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 20px;
             border-top: 1px solid var(--color-subtle-border);
             opacity: 0.7;
-            font-size: 0.9em;
-            margin-top: 40px;
+            font-size: 0.85em;
+            margin-top: 30px;
         }
+
+        @media (min-width: 768px) {
+            .footer {
+                padding: 40px 20px;
+                font-size: 0.9em;
+                margin-top: 40px;
+            }
+        }
+        
+        /* --- RESPONSIVE MODAL LOGIN CSS --- */
         .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
             background-color: rgba(0, 0, 0, 0.7);
-            display: flex; justify-content: center; align-items: center;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
             z-index: 2000;
+            padding: 20px;
+            box-sizing: border-box;
         }
+        
         .modal-overlay.hidden { display: none; }
 
         .modal-content {
             background-color: var(--color-sidebar-bg);
             color: var(--color-text);
-            padding: 30px; border-radius: 8px;
-            width: 350px; max-width: 90%;
+            padding: 25px; 
+            border-radius: 8px;
+            width: 100%;
+            max-width: 350px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
             position: relative;
         }
 
+        @media (min-width: 768px) {
+            .modal-content {
+                padding: 30px;
+            }
+        }
+
         .modal-content h3 {
-            font-family: 'Cormorant Garamond', serif; font-size: 1.8em;
-            margin-top: 0; margin-bottom: 20px; text-align: center;
+            font-family: 'Cormorant Garamond', serif; 
+            font-size: 1.6em;
+            margin-top: 0; 
+            margin-bottom: 20px; 
+            text-align: center;
             color: var(--color-accent);
         }
 
+        @media (min-width: 768px) {
+            .modal-content h3 {
+                font-size: 1.8em;
+            }
+        }
+
         .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 5px; font-size: 0.9em; opacity: 0.8; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 0.9em; opacity: 0.8; }
         .form-group input {
-            width: 100%; padding: 10px; border: 1px solid var(--color-subtle-border);
-            border-radius: 4px; background-color: var(--color-card-bg);
-            color: var(--color-text); box-sizing: border-box;
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid var(--color-subtle-border);
+            border-radius: 4px; 
+            background-color: var(--color-card-bg);
+            color: var(--color-text); 
+            box-sizing: border-box;
+            font-size: 1em;
         }
 
         .btn-login {
-            width: 100%; padding: 12px; margin-top: 15px;
-            background-color: var(--color-accent); color: var(--color-contrast-text);
-            border: none; border-radius: 4px; cursor: pointer;
-            font-weight: 600; text-transform: uppercase;
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 15px;
+            background-color: var(--color-accent); 
+            color: var(--color-contrast-text);
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer;
+            font-weight: 600; 
+            text-transform: uppercase;
+            font-size: 1em;
             transition: background-color 0.3s;
         }
         .btn-login:hover { background-color: var(--color-cream); color: var(--color-contrast-text); }
 
         .btn-close {
-            margin-top: 10px; background: none; border: none;
-            color: var(--color-text); opacity: 0.6; cursor: pointer;
-            font-size: 0.9em; display: block; width: 100%; text-align: center;
+            margin-top: 10px; 
+            background: none; 
+            border: none;
+            color: var(--color-text); 
+            opacity: 0.6; 
+            cursor: pointer;
+            font-size: 0.9em; 
+            display: block; 
+            width: 100%; 
+            text-align: center;
         }
         .error-message {
-            background-color: #581616; color: #ffcccc;
-            padding: 10px; border-radius: 4px; margin-bottom: 15px;
-            text-align: center; font-size: 0.9em;
+            background-color: #581616; 
+            color: #ffcccc;
+            padding: 10px; 
+            border-radius: 4px; 
+            margin-bottom: 15px;
+            text-align: center; 
+            font-size: 0.9em;
         }
     </style>
 </head>
@@ -557,11 +869,22 @@ function is_filter_active($key, $value) {
         <div class="logo">
             <a href="index.php"><h1><?= $text[$lang]['logo'] ?></h1></a>
         </div>
+        
+        <button class="menu-toggle" aria-label="<?= $text[$lang]['menu_toggle'] ?>">
+            ☰
+        </button>
+        
+        <div class="overlay"></div>
+        
         <nav class="nav-links">
+            <button class="close-menu" aria-label="<?= $text[$lang]['close'] ?>">✕</button>
+            <a href="index.php">Beranda</a>
             <a href="koleksi.php"><?= $text[$lang]['nav_col'] ?></a>
             <a href="eklusif.php"><?= $text[$lang]['nav_exc'] ?></a>
             <a href="kontak.php"><?= $text[$lang]['nav_cont'] ?></a>
+            <a href="cart.php">Keranjang</a>
         </nav>
+        
         <div class="nav-icons">
             <button id="theme-toggle" aria-label="Toggle Theme">
                 <span class="icon-moon">🌙</span>
@@ -588,11 +911,14 @@ function is_filter_active($key, $value) {
     </header>
 
     <main>
+        <!-- BANNER DIPERTAHANKAN -->
         <section class="banner-main">
             <div class="banner-content">
                 <h1><?= $text[$lang]['h1_banner'] ?></h1>
                 <p><?= $text[$lang]['p_banner'] ?></p>
-                <button onclick="document.getElementById('filter-section').scrollIntoView()"><?= $text[$lang]['btn_banner'] ?></button>
+                <button onclick="document.getElementById('filter-section').scrollIntoView({behavior: 'smooth'})">
+                    <?= $text[$lang]['btn_banner'] ?>
+                </button>
             </div>
         </section>
 
@@ -630,56 +956,29 @@ function is_filter_active($key, $value) {
                 </div>
             </form>
         </section>
-        
-        <section class="section-populer">
-            <div class="section-title">
-                <h2><?= $text[$lang]['h2_populer'] ?></h2>
-                <p><?= $text[$lang]['populer_desc'] ?> 
-                <?php if (!empty($filter_aroma) || !empty($filter_gender)): ?>
-                    <br> (Menampilkan hasil yang terfilter)
-                <?php endif; ?>
-                </p>
-            </div>
-            
-            <div class="product-grid">
-                <?php foreach ($populer_data as $parfum): ?>
-                <div class="product-card">
-                    <img src="<?= htmlspecialchars($parfum['image_url']) ?>" alt="<?= htmlspecialchars($parfum['name']) ?>">
-                    <h3><?= htmlspecialchars($parfum['name']) ?></h3>
-                    <p class="description"><?= htmlspecialchars($parfum['description']) ?></p>
-                    <div class="product-info">
-                        <span>Aroma: <?= htmlspecialchars($parfum['notes']) ?></span>
-                        <span>Gender: <?= htmlspecialchars($parfum['gender']) ?></span>
-                    </div>
-                    <span class="price">Rp<?= number_format($parfum['price'], 0, ',', '.') ?></span>
-                    <button class="cart-btn" data-product-id="<?= htmlspecialchars($parfum['name']) ?>"><?= $text[$lang]['btn_beli'] ?></button>
-                </div>
-                <?php endforeach; ?>
-            </div>
-        </section>
 
-        <section class="section-terbaru">
-            <div class="section-title">
-                <h2><?= $text[$lang]['h2_terbaru'] ?></h2>
-                <p><?= $text[$lang]['terbaru_desc'] ?>
-                <?php if (!empty($filter_aroma) || !empty($filter_gender)): ?>
-                    <br> (Menampilkan hasil yang terfilter)
-                <?php endif; ?>
-                </p>
-            </div>
-            
+        <section class="main-content">
             <div class="product-grid">
-                <?php foreach ($terbaru_data as $parfum): ?>
+                <?php if (empty($all_products)): ?>
+                    <p class="empty-message"><?= $text[$lang]['empty_msg'] ?></p>
+                <?php endif; ?>
+                
+                <?php foreach ($all_products as $parfum): ?>
                 <div class="product-card">
-                    <img src="<?= htmlspecialchars($parfum['image_url']) ?>" alt="<?= htmlspecialchars($parfum['name']) ?>">
-                    <h3><?= htmlspecialchars($parfum['name']) ?></h3>
-                    <p class="description"><?= htmlspecialchars($parfum['description']) ?></p>
-                    <div class="product-info">
-                        <span>Aroma: <?= htmlspecialchars($parfum['notes']) ?></span>
-                        <span>Gender: <?= htmlspecialchars($parfum['gender']) ?></span>
+                    <div class="img-wrapper">
+                        <img src="<?= htmlspecialchars($parfum['image_url']) ?>" alt="<?= htmlspecialchars($parfum['name']) ?>">
                     </div>
-                    <span class="price">Rp<?= number_format($parfum['price'], 0, ',', '.') ?></span>
-                    <button class="cart-btn" data-product-id="<?= htmlspecialchars($parfum['name']) ?>"><?= $text[$lang]['btn_beli'] ?></button>
+                    <div class="card-content">
+                        <h3><?= htmlspecialchars($parfum['name']) ?></h3>
+                        <p class="description"><?= htmlspecialchars($parfum['description']) ?></p>
+                        <div class="product-info">
+                            Aroma: **<?= htmlspecialchars($parfum['notes']) ?>** | Gender: **<?= htmlspecialchars($parfum['gender']) ?>**
+                        </div>
+                        <span class="price">Rp<?= number_format($parfum['price'], 0, ',', '.') ?></span>
+                        <button class="add-to-cart" data-product-id="<?= htmlspecialchars($parfum['name']) ?>">
+                            <?= $text[$lang]['btn_beli'] ?>
+                        </button>
+                    </div>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -688,7 +987,7 @@ function is_filter_active($key, $value) {
     </main>
 
     <footer class="footer">
-        &copy; 2024 ZOY PARFUM. All rights reserved. | <a href="kontak.php">Hubungi Kami</a>
+        &copy; 2025 ZOY PARFUM. All rights reserved. | <a href="kontak.php">Hubungi Kami</a>
     </footer>
     
     <div id="login-modal" class="modal-overlay hidden">
@@ -696,10 +995,9 @@ function is_filter_active($key, $value) {
             <h3>Login Admin</h3>
             
             <?php 
-            // Tampilkan pesan error jika ada
             if (isset($_SESSION['login_error'])) {
                 echo '<p class="error-message">' . $_SESSION['login_error'] . '</p>';
-                unset($_SESSION['login_error']); // Hapus pesan setelah ditampilkan
+                unset($_SESSION['login_error']);
             }
             ?>
             
@@ -726,18 +1024,53 @@ function is_filter_active($key, $value) {
         const iconMoon = document.querySelector('.icon-moon');
         const iconSun = document.querySelector('.icon-sun');
         
-        // Perbaikan: ID modal & tombol harus sesuai dengan HTML
         const loginModal = document.getElementById('login-modal');
         const showLoginBtn = document.getElementById('show-login-modal');
         const closeModalBtn = document.getElementById('close-modal');
-
-        // Perbaikan: Selector tombol keranjang disesuaikan ke .cart-btn
-        const cartButtons = document.querySelectorAll('.cart-btn'); 
         
-        // Perbaikan: Variabel teks harus sesuai dengan key PHP
+        const cartButtons = document.querySelectorAll('.add-to-cart'); 
         const textBuy = "<?= $text[$lang]['btn_beli'] ?>"; 
         const textBought = "<?= $text[$lang]['btn_dibeli'] ?>"; 
+        
+        // Mobile Navigation Elements
+        const menuToggle = document.querySelector('.menu-toggle');
+        const navLinks = document.querySelector('.nav-links');
+        const closeMenu = document.querySelector('.close-menu');
+        const overlay = document.querySelector('.overlay');
 
+        // --- MOBILE NAVIGATION ---
+        if (menuToggle) {
+            menuToggle.addEventListener('click', () => {
+                navLinks.classList.add('active');
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+        }
+
+        if (closeMenu) {
+            closeMenu.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        // Close menu when clicking on nav links (for mobile)
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        });
 
         // --- FUNGSI TEMA & IKON ---
         function updateIcons(isLight) {
@@ -754,12 +1087,10 @@ function is_filter_active($key, $value) {
             const bannerMain = document.querySelector('.banner-main');
             const bannerBtn = document.querySelector('.banner-main button');
             if (isLight) {
-                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
                 bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(255,255,255,0.8) 40%, rgba(255,255,255,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#1a1a1a';
                 bannerBtn.style.color = '#1a1a1a';
             } else {
-                /* 🛠️ PENYESUAIAN STRUKTUR: assets/gambar/ */
                 bannerMain.style.backgroundImage = "linear-gradient(to right, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0.5)), url('assets/gambar/banner_bg_pink.png')";
                 bannerMain.style.color = '#EAEAEA';
                 bannerBtn.style.color = '#1A1A1A'; 
@@ -797,12 +1128,14 @@ function is_filter_active($key, $value) {
         if (showLoginBtn) {
             showLoginBtn.addEventListener('click', () => {
                 loginModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
             });
         }
         
         if (closeModalBtn) {
              closeModalBtn.addEventListener('click', () => {
                  loginModal.classList.add('hidden');
+                 document.body.style.overflow = '';
              });
         }
         
@@ -810,32 +1143,29 @@ function is_filter_active($key, $value) {
             loginModal.addEventListener('click', (e) => {
                 if (e.target === loginModal) {
                     loginModal.classList.add('hidden');
+                    document.body.style.overflow = '';
                 }
             });
 
-            // Cek apakah ada pesan error dari PHP 
             const errorMessage = document.querySelector('.error-message');
             if (errorMessage) {
                 loginModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
             }
         }
         
         // --- FUNGSI KERANJANG (UX Feedback) ---
-        // Logika pengiriman data keranjang harusnya menggunakan product ID dari data-product-id
         cartButtons.forEach(button => {
             button.addEventListener('click', (e) => {
                 e.preventDefault(); 
                 
                 const productId = button.getAttribute('data-product-id');
 
-                // 1. Lakukan AJAX Request ke add_to_cart.php
-                // 🛠️ PENYESUAIAN STRUKTUR: folder includes/
                 fetch('includes/add_to_cart.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                     },
-                    // Kirim ID Produk (yang benar-benar ID) ke PHP
                     body: `product_id=${encodeURIComponent(productId)}`
                 })
                 .then(response => {
@@ -845,14 +1175,12 @@ function is_filter_active($key, $value) {
                     return response.json();
                 })
                 .then(data => {
-                    // 2. Feedback visual instan (Hanya jika AJAX berhasil)
                     if (data.success) {
                         button.textContent = textBought;
                         button.style.backgroundColor = 'var(--color-accent)';
                         button.style.borderColor = 'var(--color-accent)';
                         button.style.color = 'var(--color-contrast-text)';
 
-                        // Kembalikan tombol ke kondisi awal setelah 1 detik
                         setTimeout(() => {
                             button.textContent = textBuy;
                             button.style.backgroundColor = 'transparent';

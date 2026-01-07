@@ -29,7 +29,9 @@ $text = [
         'header_p' => 'Parfum edisi terbatas dan paling mewah dari ZOY.',
         'button_buy' => 'Pesan Sekarang',
         'button_bought' => 'Ditambahkan!',
-        'empty_msg' => 'Maaf, belum ada produk eksklusif yang tersedia saat ini.'
+        'empty_msg' => 'Maaf, belum ada produk eksklusif yang tersedia saat ini.',
+        'menu_toggle' => 'Toggle Menu',
+        'close' => 'Tutup'
     ],
 ];
 
@@ -88,8 +90,10 @@ try {
             font-family: 'Montserrat', sans-serif;
             background-color: var(--color-background);
             color: var(--color-text);
-            margin: 0; padding: 0;
+            margin: 0; 
+            padding: 0;
             transition: background-color 0.5s, color 0.5s;
+            overflow-x: hidden;
         }
         
         a {
@@ -102,16 +106,16 @@ try {
             color: var(--color-accent);
         }
         
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .rotating { animation: spin 0.5s linear; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* --- HEADER & NAVIGATION --- */
+        /* --- RESPONSIVE HEADER & NAVIGATION --- */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px 40px;
+            padding: 15px 20px;
             position: sticky; 
             top: 0;
             width: 100%;
@@ -122,26 +126,61 @@ try {
             border-bottom: 1px solid var(--color-subtle-border);
         }
 
+        @media (min-width: 768px) {
+            .header {
+                padding: 20px 40px;
+            }
+        }
+
         .light-theme .header {
              background-color: rgba(255, 255, 255, 0.95);
         }
 
         .logo h1 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 2.2em;
+            font-size: 1.8em;
             font-weight: 600;
             color: var(--color-accent);
             margin: 0;
         }
 
+        @media (min-width: 768px) {
+            .logo h1 {
+                font-size: 2.2em;
+            }
+        }
+
+        /* Mobile Navigation */
+        .nav-links {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 300px;
+            height: 100vh;
+            background-color: var(--color-sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            padding: 80px 30px 30px;
+            transition: right 0.3s ease-in-out;
+            z-index: 999;
+            border-left: 1px solid var(--color-subtle-border);
+        }
+
+        .nav-links.active {
+            right: 0;
+        }
+
         .nav-links a {
-            margin: 0 15px;
+            margin: 15px 0;
             font-weight: 400;
             text-transform: uppercase;
             letter-spacing: 1px;
-            font-size: 0.9em;
+            font-size: 1.1em;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--color-subtle-border);
         }
-        
+
         /* Penanda Halaman Aktif */
         .nav-links a[href="eklusif.php"] {
             color: var(--color-accent);
@@ -150,51 +189,175 @@ try {
             padding-bottom: 2px;
         }
 
+        @media (min-width: 768px) {
+            .nav-links {
+                position: static;
+                width: auto;
+                height: auto;
+                flex-direction: row;
+                padding: 0;
+                background: transparent;
+                border: none;
+                display: flex;
+            }
+            
+            .nav-links a {
+                margin: 0 15px;
+                padding: 0;
+                border: none;
+                font-size: 0.9em;
+            }
+            
+            .nav-links a[href="eklusif.php"] {
+                border-bottom: 2px solid var(--color-accent);
+                padding-bottom: 2px;
+            }
+        }
+
+        .menu-toggle {
+            display: block;
+            background: none;
+            border: none;
+            color: var(--color-text);
+            font-size: 1.5em;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        @media (min-width: 768px) {
+            .menu-toggle {
+                display: none;
+            }
+        }
+
+        .close-menu {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--color-text);
+            font-size: 1.5em;
+            cursor: pointer;
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            .close-menu {
+                display: none;
+            }
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 998;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
         .nav-icons {
             display: flex;
             align-items: center;
+            gap: 10px;
+        }
+        
+        @media (min-width: 768px) {
+            .nav-icons {
+                gap: 15px;
+            }
         }
         
         .nav-icons button, .nav-icons a {
-            background: none; border: none; color: var(--color-text);
-            font-size: 1.2em; cursor: pointer; margin-left: 15px;
-            padding: 5px; transition: color 0.3s;
+            background: none; 
+            border: none; 
+            color: var(--color-text);
+            font-size: 1.2em; 
+            cursor: pointer; 
+            padding: 5px; 
+            transition: color 0.3s;
         }
         
         .nav-icons button:hover, .nav-icons a:hover {
             color: var(--color-accent);
         }
 
-        /* --- MAIN LAYOUT & HEADER EKSKLUSIF --- */
+        /* --- RESPONSIVE MAIN LAYOUT & HEADER EKSKLUSIF --- */
         .page-header {
-            padding: 100px 40px 50px;
+            padding: 80px 20px 40px;
             background-color: var(--color-sidebar-bg);
             text-align: center;
             border-bottom: 1px solid var(--color-subtle-border);
+            margin-top: 60px;
         }
+
+        @media (min-width: 768px) {
+            .page-header {
+                padding: 100px 40px 50px;
+                margin-top: 80px;
+            }
+        }
+
         .page-header h1 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 3.5em;
+            font-size: 2.5em;
             font-weight: 600;
             color: var(--color-accent);
             margin-bottom: 10px;
+            line-height: 1.2;
         }
+
+        @media (min-width: 768px) {
+            .page-header h1 {
+                font-size: 3.5em;
+            }
+        }
+
         .page-header p {
-            font-size: 1.1em;
+            font-size: 1em;
             opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        @media (min-width: 768px) {
+            .page-header p {
+                font-size: 1.1em;
+            }
         }
         
-        /* --- PRODUCT GRID --- */
+        /* --- RESPONSIVE PRODUCT GRID --- */
         .main-content {
             max-width: 1400px;
             margin: 0 auto;
-            padding: 40px;
+            padding: 30px 20px;
         }
+
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 40px;
+            }
+        }
+
         .parfum-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
+            gap: 20px;
             justify-content: center;
+        }
+
+        @media (min-width: 768px) {
+            .parfum-grid {
+                gap: 30px;
+            }
         }
 
         .parfum-card {
@@ -205,6 +368,8 @@ try {
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s, background-color 0.5s;
             overflow: hidden;
+            width: 100%;
+            box-sizing: border-box;
         }
         
         .parfum-card:hover {
@@ -213,57 +378,101 @@ try {
         }
 
         .img-wrapper {
-            height: 250px;
+            height: 200px;
             display: flex;
             justify-content: center;
             align-items: center;
             overflow: hidden;
             background-color: #333; 
         }
+
+        @media (min-width: 768px) {
+            .img-wrapper {
+                height: 250px;
+            }
+        }
+
         .parfum-card img {
             max-width: 90%;
             max-height: 90%;
             object-fit: contain;
             transition: transform 0.5s ease-in-out;
         }
+        
         .parfum-card:hover img {
             transform: scale(1.08);
         }
         
         .card-content {
-            padding: 25px 20px 35px 20px;
+            padding: 20px 15px 25px 15px;
+        }
+
+        @media (min-width: 768px) {
+            .card-content {
+                padding: 25px 20px 35px 20px;
+            }
         }
 
         .parfum-card h2 {
             font-family: 'Cormorant Garamond', serif;
-            font-size: 1.5em;
+            font-size: 1.3em;
             font-weight: 600;
             margin-top: 0;
             margin-bottom: 5px;
-            height: 3.0em; 
+            min-height: 3.2em;
             overflow: hidden;
+            line-height: 1.4;
+        }
+
+        @media (min-width: 768px) {
+            .parfum-card h2 {
+                font-size: 1.5em;
+                min-height: 3.0em;
+            }
         }
         
         .parfum-card p.deskripsi {
-            font-size: 0.9em;
+            font-size: 0.85em;
             opacity: 0.7;
-            height: 2.8em;
+            min-height: 3.6em;
             overflow: hidden;
             margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        @media (min-width: 768px) {
+            .parfum-card p.deskripsi {
+                font-size: 0.9em;
+                min-height: 2.8em;
+            }
         }
         
         .parfum-info {
-            font-size: 0.8em;
+            font-size: 0.75em;
             opacity: 0.9;
             margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        @media (min-width: 768px) {
+            .parfum-info {
+                font-size: 0.8em;
+            }
         }
 
         .parfum-card p.harga {
-            font-size: 1.3em;
+            font-size: 1.1em;
             font-weight: 600;
             color: var(--color-accent);
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             display: block;
+        }
+
+        @media (min-width: 768px) {
+            .parfum-card p.harga {
+                font-size: 1.3em;
+                margin-bottom: 20px;
+            }
         }
         
         .add-to-cart {
@@ -275,6 +484,15 @@ try {
             cursor: pointer;
             font-weight: 600;
             transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+            width: 100%;
+            font-size: 0.9em;
+        }
+
+        @media (min-width: 768px) {
+            .add-to-cart {
+                width: auto;
+                font-size: 1em;
+            }
         }
 
         .add-to-cart:hover {
@@ -283,66 +501,143 @@ try {
             color: var(--color-contrast-text);
         }
         
-        /* --- FOOTER --- */
+        /* Empty Message Styling */
+        .empty-message {
+            grid-column: 1 / -1; 
+            text-align: center; 
+            opacity: 0.7; 
+            padding: 50px 20px;
+            font-size: 1em;
+        }
+
+        @media (min-width: 768px) {
+            .empty-message {
+                font-size: 1.1em;
+                padding: 50px 0;
+            }
+        }
+        
+        /* --- RESPONSIVE FOOTER --- */
         .footer {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 20px;
             border-top: 1px solid var(--color-subtle-border);
             opacity: 0.7;
             font-size: 0.9em;
-            margin-top: 40px;
+            margin-top: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .footer {
+                padding: 40px 20px;
+                margin-top: 40px;
+            }
         }
         
-        /* --- MODAL LOGIN CSS --- */
+        /* --- RESPONSIVE MODAL LOGIN CSS --- */
         .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
             background-color: rgba(0, 0, 0, 0.7);
-            display: flex; justify-content: center; align-items: center;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
             z-index: 2000;
+            padding: 20px;
+            box-sizing: border-box;
         }
+        
         .modal-overlay.hidden { display: none; }
 
         .modal-content {
             background-color: var(--color-sidebar-bg);
             color: var(--color-text);
-            padding: 30px; border-radius: 8px;
-            width: 350px; max-width: 90%;
+            padding: 25px; 
+            border-radius: 8px;
+            width: 100%;
+            max-width: 350px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
             position: relative;
         }
 
         .modal-content h3 {
-            font-family: 'Cormorant Garamond', serif; font-size: 1.8em;
-            margin-top: 0; margin-bottom: 20px; text-align: center;
+            font-family: 'Cormorant Garamond', serif; 
+            font-size: 1.6em;
+            margin-top: 0; 
+            margin-bottom: 20px; 
+            text-align: center;
             color: var(--color-accent);
         }
 
+        @media (min-width: 768px) {
+            .modal-content h3 {
+                font-size: 1.8em;
+            }
+        }
+
         .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 5px; font-size: 0.9em; opacity: 0.8; }
+        .form-group label { 
+            display: block; 
+            margin-bottom: 5px; 
+            font-size: 0.9em; 
+            opacity: 0.8; 
+        }
+        
         .form-group input {
-            width: 100%; padding: 10px; border: 1px solid var(--color-subtle-border);
-            border-radius: 4px; background-color: var(--color-card-bg);
-            color: var(--color-text); box-sizing: border-box;
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid var(--color-subtle-border);
+            border-radius: 4px; 
+            background-color: var(--color-card-bg);
+            color: var(--color-text); 
+            box-sizing: border-box;
+            font-size: 1em;
         }
 
         .btn-login {
-            width: 100%; padding: 12px; margin-top: 15px;
-            background-color: var(--color-accent); color: var(--color-contrast-text);
-            border: none; border-radius: 4px; cursor: pointer;
-            font-weight: 600; text-transform: uppercase;
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 15px;
+            background-color: var(--color-accent); 
+            color: var(--color-contrast-text);
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer;
+            font-weight: 600; 
+            text-transform: uppercase;
+            font-size: 1em;
             transition: background-color 0.3s;
         }
-        .btn-login:hover { background-color: var(--color-cream); color: var(--color-contrast-text); }
+        
+        .btn-login:hover { 
+            background-color: var(--color-cream); 
+            color: var(--color-contrast-text); 
+        }
 
         .btn-close {
-            margin-top: 10px; background: none; border: none;
-            color: var(--color-text); opacity: 0.6; cursor: pointer;
-            font-size: 0.9em; display: block; width: 100%; text-align: center;
+            margin-top: 10px; 
+            background: none; 
+            border: none;
+            color: var(--color-text); 
+            opacity: 0.6; 
+            cursor: pointer;
+            font-size: 0.9em; 
+            display: block; 
+            width: 100%; 
+            text-align: center;
         }
+        
         .error-message {
-            background-color: #581616; color: #ffcccc;
-            padding: 10px; border-radius: 4px; margin-bottom: 15px;
-            text-align: center; font-size: 0.9em;
+            background-color: #581616; 
+            color: #ffcccc;
+            padding: 10px; 
+            border-radius: 4px; 
+            margin-bottom: 15px;
+            text-align: center; 
+            font-size: 0.9em;
         }
     </style>
 </head>
@@ -352,11 +647,20 @@ try {
         <div class="logo">
             <a href="index.php"><h1><?= $text[$lang]['logo'] ?></h1></a>
         </div>
+        
+        <button class="menu-toggle" aria-label="<?= $text[$lang]['menu_toggle'] ?>">
+            ☰
+        </button>
+        
+        <div class="overlay"></div>
+        
         <nav class="nav-links">
+            <button class="close-menu" aria-label="<?= $text[$lang]['close'] ?>">✕</button>
             <a href="koleksi.php"><?= $text[$lang]['nav_col'] ?></a>
             <a href="eklusif.php"><?= $text[$lang]['nav_exc'] ?></a>
             <a href="kontak.php"><?= $text[$lang]['nav_con'] ?></a>
         </nav>
+        
         <div class="nav-icons">
             <button id="theme-toggle" aria-label="Toggle Theme">
                 <span class="icon-moon">🌙</span>
@@ -391,7 +695,7 @@ try {
         <section class="main-content">
             <div class="parfum-grid">
                 <?php if (empty($parfum_data)): ?>
-                    <p style="grid-column: 1 / -1; text-align: center; opacity: 0.7; padding: 50px 0;"><?= $text[$lang]['empty_msg'] ?></p>
+                    <p class="empty-message"><?= $text[$lang]['empty_msg'] ?></p>
                 <?php endif; ?>
                 
                 <?php foreach ($parfum_data as $parfum): ?>
@@ -417,7 +721,7 @@ try {
     </main>
 
     <footer class="footer">
-        &copy; 2024 ZOY PARFUM. All rights reserved. | <a href="kontak.php">Hubungi Kami</a>
+        &copy; 2025 ZOY PARFUM. All rights reserved. | <a href="kontak.php">Hubungi Kami</a>
     </footer>
     
     <div id="login-modal" class="modal-overlay hidden">
@@ -459,11 +763,57 @@ try {
         const closeModalBtn = document.getElementById('close-modal');
         const cartButtons = document.querySelectorAll('.add-to-cart'); 
 
+        // Mobile Navigation Elements
+        const menuToggle = document.querySelector('.menu-toggle');
+        const navLinks = document.querySelector('.nav-links');
+        const closeMenu = document.querySelector('.close-menu');
+        const overlay = document.querySelector('.overlay');
+
+        // --- MOBILE NAVIGATION ---
+        if (menuToggle) {
+            menuToggle.addEventListener('click', () => {
+                navLinks.classList.add('active');
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+        }
+
+        if (closeMenu) {
+            closeMenu.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        if (overlay) {
+            overlay.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        }
+
+        // Close menu when clicking on nav links (for mobile)
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        });
+
         // --- FUNGSI TEMA & IKON ---
         function updateIcons(isLight) {
-            if (isLight) { iconMoon.classList.add('hidden'); iconSun.classList.remove('hidden'); } 
-            else { iconMoon.classList.remove('hidden'); iconSun.classList.add('hidden'); }
+            if (isLight) { 
+                iconMoon.classList.add('hidden'); 
+                iconSun.classList.remove('hidden'); 
+            } else { 
+                iconMoon.classList.remove('hidden'); 
+                iconSun.classList.add('hidden'); 
+            }
         }
+        
         function toggleTheme() {
             themeToggle.classList.add('rotating');
             setTimeout(() => { themeToggle.classList.remove('rotating'); }, 500);
@@ -489,12 +839,14 @@ try {
         if (showLoginBtn) {
             showLoginBtn.addEventListener('click', () => {
                 loginModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
             });
         }
         
         if (closeModalBtn) {
              closeModalBtn.addEventListener('click', () => {
                  loginModal.classList.add('hidden');
+                 document.body.style.overflow = '';
              });
         }
         
@@ -502,12 +854,14 @@ try {
             loginModal.addEventListener('click', (e) => {
                 if (e.target === loginModal) {
                     loginModal.classList.add('hidden');
+                    document.body.style.overflow = '';
                 }
             });
 
             const errorMessage = document.querySelector('.error-message');
             if (errorMessage) {
                 loginModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
             }
         }
 
