@@ -878,11 +878,9 @@ function is_filter_active($key, $value) {
         
         <nav class="nav-links">
             <button class="close-menu" aria-label="<?= $text[$lang]['close'] ?>">✕</button>
-            <a href="index.php">Beranda</a>
             <a href="koleksi.php"><?= $text[$lang]['nav_col'] ?></a>
             <a href="eklusif.php"><?= $text[$lang]['nav_exc'] ?></a>
             <a href="kontak.php"><?= $text[$lang]['nav_cont'] ?></a>
-            <a href="cart.php">Keranjang</a>
         </nav>
         
         <div class="nav-icons">
